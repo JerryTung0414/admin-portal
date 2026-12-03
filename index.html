@@ -784,7 +784,7 @@
           </div>
           <div class="a4-sheet" id="print-area">
             <div class="sober-header-svg-wrap">
-              <img id="sober-header-logo" src="" alt="搜博科技股份有限公司 Logo">
+              <img id="sober-header-logo" src="./Logo.jpg" alt="搜博科技股份有限公司 Logo">
             </div>
             <div class="doc-form-title">用 印 申 請 單</div>
             <div class="doc-form-no">編號：</div>
@@ -1284,12 +1284,7 @@
       if (!['home', 'tool-seo', 'tool-seal', 'tool-legal', 'cert-editor', 'pay-order-editor', 'legal-list'].includes(saved)) saved = 'home';
       switchView(saved);
     }
-    try { restoreView();
-    // Fix logo display using embedded data URL
-    const logoEl = document.getElementById("sober-header-logo");
-    if (logoEl && typeof SOBER_LOGO_DATA_URL !== "undefined") {
-      logoEl.src = SOBER_LOGO_DATA_URL;
-    } } catch (e) {}
+    try { restoreView(); } catch (e) {}
 
     // ==========================================
     // 模組：存證名單整理 (專用 Excel 解析)
@@ -3024,11 +3019,6 @@
 
 
     restoreView();
-    // Fix logo display using embedded data URL
-    const logoEl = document.getElementById("sober-header-logo");
-    if (logoEl && typeof SOBER_LOGO_DATA_URL !== "undefined") {
-      logoEl.src = SOBER_LOGO_DATA_URL;
-    }
   </script>
 </div>
 </body>
