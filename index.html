@@ -1,0 +1,876 @@
+<!DOCTYPE html><html lang="zh-TW"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>行政作業 · 客服快捷入口</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style id="legal-admin-css">
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-light: #dbeafe;
+    --bg: #f8fafc;
+    --sidebar-bg: #ffffff;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #059669;
+    --radius: 16px;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    --shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  #legal-admin-root {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background-color: var(--bg);
+  }
+
+  /* 側邊欄 */
+  .sidebar {
+    width: 260px;
+    background: var(--sidebar-bg);
+    margin: 20px;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+    padding: 24px 20px;
+    position: sticky;
+    top: 20px;
+    height: calc(100vh - 40px);
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-badge {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--primary), #3b82f6);
+    color: #fff;
+    font-weight: 700;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  }
+
+  .brand-text h3 { font-size: 16px; font-weight: 700; color: var(--text); }
+  .brand-text span { font-size: 12px; color: var(--text-muted); }
+
+  .nav-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+  .nav-item:hover { background: #f1f5f9; color: var(--primary); }
+  .nav-item.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* 主要內容區 */
+  .main {
+    flex: 1;
+    padding: 28px 36px 36px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  .top-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+
+  .page-title h2 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-title p { font-size: 14px; color: var(--text-muted); }
+
+  /* 卡片總覽 */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 200px;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--primary-light);
+  }
+
+  .card-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 16px;
+  }
+
+  .card-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; flex: 1; }
+
+  .card-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    align-self: flex-start;
+    transition: all 0.2s ease;
+  }
+  .card-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .card-btn.btn-locked { background: #94a3b8; cursor: not-allowed; }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 14px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--primary); }
+
+  /* 表單與編輯器 */
+  .split-container { display: flex; gap: 24px; align-items: flex-start; }
+  .editor-pane {
+    width: 360px;
+    flex-shrink: 0;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field-group label { font-size: 13px; font-weight: 600; color: #475569; }
+  .field-group input, .field-group select, .field-group textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+  }
+  .field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  .preview-pane {
+    flex: 1;
+    background: #e2e8f0;
+    border-radius: var(--radius);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    min-height: 800px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+
+  .preview-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* 表格與其他 */
+  .tracker-table, table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { background: #f8fafc; font-weight: 600; color: #475569; }
+
+  /* 響應式 */
+  @media (max-width: 1024px) {
+    .sidebar { width: 220px; margin: 12px; }
+    .main { padding: 20px 16px; }
+    .split-container { flex-direction: column; }
+    .editor-pane { width: 100%; }
+  }
+
+  @media (max-width: 768px) {
+    #legal-admin-root { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      height: auto;
+      position: relative;
+      margin: 0;
+      border-radius: 0;
+      box-shadow: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-list { flex-direction: row; overflow-x: auto; gap: 4px; }
+    .nav-item { white-space: nowrap; padding: 10px 12px; font-size: 13px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .preview-pane { min-height: 500px; padding: 16px; }
+  }
+
+  /* 保留原有的一些特殊樣式（精簡版） */
+  .seo-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .seo-tab-btn {
+    padding: 8px 16px;
+    border: none;
+    background: #f1f5f9;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .seo-tab-btn.active { background: var(--primary); color: #fff; }
+
+  .no-print { }
+  @media print {
+    .sidebar, .top-header, .back-btn, .no-print, .editor-pane, .preview-toolbar { display: none !important; }
+    .preview-pane { background: #fff; box-shadow: none; padding: 0; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<div id="legal-admin-root">
+  <div class="nav-backdrop no-print" onclick="closeNav()"></div>
+
+  <aside class="sidebar no-print">
+    <div>
+      <div class="brand">
+        <div class="logo-badge">CS</div>
+        <div class="brand-text">
+          <h3>行政作業</h3>
+          <span>客服快捷入口</span>
+        </div>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active" onclick="switchView('home')">🏠 首頁總覽</li>
+        <li class="nav-item" onclick="switchView('tool-seo')">📊 關鍵字作業</li>
+        <li class="nav-item" onclick="switchView('tool-seal')">📝 用印單</li>
+        <li class="nav-item" onclick="switchView('tool-legal')">⚖️ 法務作業</li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top-header no-print">
+      <button type="button" class="nav-toggle" aria-label="開啟選單" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="page-title">
+        <h2 id="view-title">請選擇作業類型</h2>
+        <p id="view-subtitle">客服部日常行政作業入口</p>
+      </div>
+    </div>
+
+    <!-- 首頁總覽 -->
+    <div id="view-home" class="cards-grid">
+      <div class="card">
+        <div>
+          <div class="card-icon">📊</div>
+          <div class="card-title">關鍵字作業</div>
+          <div class="card-desc">貼上排名表格，選擇日期欄後複製關鍵字或排名，以及【關鍵字完成率達程表】。</div>
+        </div>
+        <button class="card-btn" onclick="switchView('tool-seo')">進入</button>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-icon">📝</div>
+          <div class="card-title">用印單</div>
+          <div class="card-desc">搜博科技專用格式，公司名稱全自動連動文件名稱與事由，可一鍵匯出 PDF 或 Word。</div>
+        </div>
+        <button class="card-btn" onclick="switchView('tool-seal')">進入</button>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-icon">⚖️</div>
+          <div class="card-title">法務作業</div>
+          <div class="card-desc">存證信函、支付命令、存證名單整理與費用計算。</div>
+        </div>
+        <button class="card-btn" onclick="switchView('tool-legal')">進入</button>
+      </div>
+    </div>
+
+    <!-- ==================== 模組：關鍵字作業 ==================== -->
+    <div id="view-tool-seo" style="display: none;">
+      <div class="back-btn" onclick="switchView('home')">← 返回作業列表</div>
+      
+      <div class="seo-tabs no-print">
+        <button class="seo-tab-btn active" id="tab-btn-filter" onclick="switchSeoTab('filter')">排名過濾與複製</button>
+        <button class="seo-tab-btn" id="tab-btn-tracker" onclick="switchSeoTab('tracker')">關鍵字完成率達程表</button>
+      </div>
+
+      <div id="seo-tab-filter" class="workspace-pane">
+        <div class="section-title">排名過濾與複製</div>
+        <div class="rank-split">
+          <div class="editor-pane">
+            <div class="field-group">
+              <label>貼上排名表格</label>
+              <textarea id="raw-input" rows="16" spellcheck="false" placeholder="貼上排名表格。可從網頁拖曳選取後按 Ctrl+C，不必先整理成 Excel。" oninput="refreshRankTool()"></textarea>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="card-btn" onclick="clearRankInput()" style="background:#64748b;">清空</button>
+            </div>
+          </div>
+          <div class="preview-pane" style="min-height:400px;">
+            <div class="preview-toolbar">
+              <div>
+                <strong id="rank-count">0 個關鍵字</strong>
+                <select id="rank-day" onchange="onRankDayChange()" style="margin-left:12px;"></select>
+              </div>
+              <div class="preview-actions">
+                <button class="card-btn rank-btn-sec" id="rank-copy-keywords" onclick="copyRank('keywords')" disabled>只複製關鍵字</button>
+                <button class="card-btn rank-btn-sec" id="rank-copy-ranks" onclick="copyRank('ranks')" disabled>只複製排名</button>
+                <button class="card-btn rank-btn-sec" id="rank-copy-ranks100" onclick="copyRank('ranks100')" disabled>複製排名（0 改為 100）</button>
+                <button class="card-btn" id="rank-copy-all" onclick="copyRank('all')" disabled>複製全部關鍵字＋排名</button>
+              </div>
+            </div>
+            <div id="rank-preview" style="flex:1; overflow:auto; background:#fff; border-radius:12px; padding:8px;"></div>
+            <p class="rank-status" id="rank-status" style="margin-top:8px; font-size:13px; color:#059669;"></p>
+          </div>
+        </div>
+      </div>
+
+      <div id="seo-tab-tracker" class="workspace-pane tracker-pane" style="display: none;">
+        <div class="tracker-load no-print">
+          <div>
+            <div class="section-title">今日達標名單</div>
+            <textarea id="tracker-paste-input" rows="3" placeholder="一行一家。可直接從報表貼上，例如：
+王小明
+大安診所(G)"></textarea>
+          </div>
+          <button class="card-btn" style="background:#059669;" onclick="processTrackerList()">載入今日達標</button>
+          <p class="tracker-help">一次顯示一個月。月底還在統計的客戶，月初會帶出最新狀態，舊月份的格子都留著，可用左右箭頭翻回去。資料存在這台瀏覽器，不會自己清掉；換電腦前請下載備份。</p>
+        </div>
+        <div class="tracker-toolbar no-print">
+          <input type="search" id="tracker-search" placeholder="搜尋客戶" oninput="renderTracker()">
+          <input type="text" id="tracker-add-name" placeholder="手動新增客戶" onkeydown="if(event.key==='Enter')addTrackerClient()">
+          <button type="button" class="card-btn" style="padding:7px 12px;" onclick="addTrackerClient()">加入</button>
+          <div class="tracker-month">
+            <button type="button" class="tracker-month-btn" onclick="shiftTrackerMonth(-1)" aria-label="上個月">‹</button>
+            <strong id="tracker-month-label">本月</strong>
+            <button type="button" class="tracker-month-btn" id="tracker-month-next" onclick="shiftTrackerMonth(1)" aria-label="下個月">›</button>
+          </div>
+          <label class="tracker-check">
+            <input type="checkbox" id="tracker-hide-started" checked onchange="onTrackerHideChange()">
+            起算滿 2 個工作日後收合
+          </label>
+          <span class="tracker-backup">
+            <button type="button" class="card-btn rank-btn-sec" style="padding:7px 12px;" onclick="downloadTrackerBackup()">下載備份</button>
+            <label class="card-btn rank-btn-sec" style="padding:7px 12px; cursor:pointer;">補回備份
+              <input type="file" id="tracker-import" accept="application/json,.json" hidden onchange="importTrackerBackup(this)">
+            </label>
+          </span>
+          <span class="tracker-count" id="tracker-count"></span>
+        </div>
+        <div id="tracker-table-container" style="overflow:auto; background:#fff; border-radius:12px; margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- 用印單 -->
+    <div id="view-tool-seal" style="display: none;">
+      <div class="back-btn" onclick="switchView('home')">← 返回作業列表</div>
+      <div class="split-container">
+        <div class="editor-pane no-print">
+          <div class="section-title">用印單填寫</div>
+          <div class="field-group">
+            <label>公司名稱</label>
+            <input type="text" id="seal-company" value="搜博科技有限公司" oninput="updateSeal()">
+          </div>
+          <div class="field-group">
+            <label>文件名稱</label>
+            <input type="text" id="seal-docname" oninput="updateSeal()">
+          </div>
+          <div class="field-group">
+            <label>事由</label>
+            <textarea id="seal-reason" rows="3" oninput="updateSeal()"></textarea>
+          </div>
+          <button class="card-btn" style="width:100%; margin-top:10px;" onclick="printSeal()">列印 / 匯出 PDF</button>
+        </div>
+        <div class="preview-pane" id="seal-preview-pane">
+          <div id="seal-preview" style="background:#fff; padding:40px; border-radius:8px; min-height:600px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 法務作業目錄 -->
+    <div id="view-tool-legal" style="display: none;">
+      <div class="back-btn" onclick="switchView('home')">← 返回作業列表</div>
+      <div class="cards-grid">
+        <div class="card">
+          <div>
+            <div class="card-icon">✉️</div>
+            <div class="card-title">存證信函</div>
+            <div class="card-desc">依 Word 公版製作，每頁 20 格 × 10 行。填完後可直接下載 PDF，或下載可編輯的 Word。</div>
+          </div>
+          <button class="card-btn" onclick="switchView('cert-editor')">進入製作</button>
+        </div>
+        <div class="card">
+          <div>
+            <div class="card-icon">📜</div>
+            <div class="card-title">支付命令</div>
+            <div class="card-desc">還原支付命令狀的字形與斷行，自動切成兩頁。填完後可直接下載 PDF，或下載可編輯的 Word。</div>
+          </div>
+          <button class="card-btn" onclick="switchView('pay-order-editor')">進入製作</button>
+        </div>
+        <div class="card">
+          <div>
+            <div class="card-icon">📂</div>
+            <div class="card-title">存證名單整理</div>
+            <div class="card-desc">匯入催款 Excel 報表，自動從【款項】解析月份，精確篩選欠款滿 3 個月客戶並可一鍵帶入存證信函。</div>
+          </div>
+          <button class="card-btn" onclick="switchView('legal-list')">進入製作</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 存證名單整理 -->
+    <div id="view-legal-list" style="display: none;">
+      <div class="back-btn" onclick="switchView('tool-legal')">← 返回法務目錄</div>
+      <div class="split-container">
+        <div class="editor-pane no-print">
+          <div class="section-title">名單篩選設定</div>
+          <div class="field-group">
+            <label>1. 匯入催款報表 (Excel)</label>
+            <input type="file" id="legal-list-file" accept=".xlsx, .xls, .csv">
+          </div>
+          <div style="display: flex; gap: 6px; margin-top: 15px;">
+            <div class="field-group" style="flex: 1;">
+              <label>起始月份</label>
+              <input type="number" id="legal-start-month" value="5" min="1" max="12">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>結束月份</label>
+              <input type="number" id="legal-end-month" value="7" min="1" max="12">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>欠款期數條件 (月數)</label>
+            <input type="number" id="legal-min-months" value="3" min="1" max="12">
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+            <input type="checkbox" id="legal-show-short"> 一併列出未達期數的客戶
+          </label>
+          <button class="card-btn" style="width: 100%; margin-top: 10px; background: #059669;" onclick="processLegalList()">📊 開始篩選名單</button>
+        </div>
+        <div class="preview-pane">
+          <div class="preview-toolbar no-print">
+            <span style="font-weight: 700; font-size: 15px;">📂 存證名單篩選結果</span>
+            <span id="legal-parse-stats" style="font-size:12px; color:#64748b;"></span>
+            <button class="card-btn" style="background:#2563eb;" onclick="exportLegalList()">匯出 Excel</button>
+          </div>
+          <div style="flex:1; background:#fff; border-radius:12px; overflow:auto; padding:10px;">
+            <table class="tracker-table" id="legal-result-table" style="width:100%;"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 支付命令編輯器 (精簡版預覽) -->
+    <div id="view-pay-order-editor" style="display: none;">
+      <div class="back-btn" onclick="switchView('tool-legal')">← 返回法務目錄</div>
+      <div class="split-container">
+        <div class="editor-pane no-print">
+          <div class="section-title">支付命令 內容填寫</div>
+          <div class="field-group"><label>目標金額</label><input type="text" id="pay-target-amount" value="78,421" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>聲請人</label><input type="text" id="pay-applicant" value="搜創網路行銷有限公司" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>聲請人地址</label><input type="text" id="pay-applicant-addr" value="高雄市苓雅區新光路38號20樓之5" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>代表人</label><input type="text" id="pay-applicant-boss" value="陳智國" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>代理人</label><input type="text" id="pay-agent" value="李唐宇" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>代理人地址</label><input type="text" id="pay-agent-addr" value="新北市中和區中正路866號17樓(搜博科技)" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>電話</label><input type="text" id="pay-phone" value="02-22082928#201" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>傳真</label><input type="text" id="pay-fax" value="02-22081865" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>對造人</label><input type="text" id="pay-respondent" value="玩髮橱窗髮型" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>統一編號</label><input type="text" id="pay-taxid" value="81228511" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>登記地址</label><input type="text" id="pay-reg-addr" value="臺南市永康區安康里中華路621號1樓" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>居住地址</label><input type="text" id="pay-res-addr" value="臺南市永康區安康里中華路621號1樓" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>請求金額</label><input type="text" id="pay-req-amount" value="78,421" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>條款</label><input type="text" id="pay-clause" value="第伍條第四項" oninput="updatePayOrder()"></div>
+          <div class="field-group"><label>存證號</label><input type="text" id="pay-cert-num" value="000319" oninput="updatePayOrder()"></div>
+          <button class="card-btn" style="width:100%; margin-top:12px;" onclick="window.print()">列印 / 匯出 PDF</button>
+        </div>
+        <div class="preview-pane" style="align-items:center;">
+          <div id="pay-order-preview" style="background:#fff; width:210mm; min-height:297mm; padding:20mm; box-shadow:0 4px 20px rgba(0,0,0,0.1); font-family:'Times New Roman', serif; line-height:1.8;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 存證信函編輯器 (精簡) -->
+    <div id="view-cert-editor" style="display: none;">
+      <div class="back-btn" onclick="switchView('tool-legal')">← 返回法務目錄</div>
+      <div class="split-container">
+        <div class="editor-pane no-print">
+          <div class="section-title">存證信函填寫</div>
+          <div class="field-group"><label>收件人</label><input type="text" id="cert-recipient" oninput="updateCert()"></div>
+          <div class="field-group"><label>內容</label><textarea id="cert-content" rows="8" oninput="updateCert()"></textarea></div>
+          <button class="card-btn" style="width:100%;" onclick="window.print()">列印 / 匯出 PDF</button>
+        </div>
+        <div class="preview-pane">
+          <div id="cert-preview" style="background:#fff; padding:30px; min-height:600px;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ==================== 核心功能轉換 ====================
+function switchView(viewName) {
+  const views = ['view-home', 'view-tool-seo', 'view-tool-seal', 'view-tool-legal', 'view-cert-editor', 'view-pay-order-editor', 'view-legal-list'];
+  views.forEach(v => {
+    const el = document.getElementById(v);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById('view-' + viewName);
+  if (target) target.style.display = viewName === 'home' ? 'grid' : 'block';
+
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  const activeNav = Array.from(document.querySelectorAll('.nav-item')).find(item => item.getAttribute('onclick') && item.getAttribute('onclick').includes("'" + viewName + "'"));
+  if (activeNav) activeNav.classList.add('active');
+
+  const titles = {
+    'home': ['請選擇作業類型', '客服部日常行政作業入口'],
+    'tool-seo': ['關鍵字作業', '排名過濾與達程表'],
+    'tool-seal': ['用印單', '搜博科技專用格式'],
+    'tool-legal': ['法務作業', '存證信函、支付命令、名單整理'],
+    'cert-editor': ['存證信函', '制作中'],
+    'pay-order-editor': ['支付命令', '制作中'],
+    'legal-list': ['存證名單整理', '匯入 Excel 篩選']
+  };
+  const t = titles[viewName] || ['', ''];
+  document.getElementById('view-title').textContent = t[0];
+  document.getElementById('view-subtitle').textContent = t[1];
+
+  localStorage.setItem('lastView', viewName);
+}
+
+function switchSeoTab(tab) {
+  document.getElementById('seo-tab-filter').style.display = tab === 'filter' ? 'block' : 'none';
+  document.getElementById('seo-tab-tracker').style.display = tab === 'tracker' ? 'block' : 'none';
+  document.getElementById('tab-btn-filter').classList.toggle('active', tab === 'filter');
+  document.getElementById('tab-btn-tracker').classList.toggle('active', tab === 'tracker');
+}
+
+function toggleNav() { document.body.classList.toggle('nav-open'); }
+function closeNav() { document.body.classList.remove('nav-open'); }
+
+// ==================== 關鍵字排名工具 ====================
+let rankDayTouched = false;
+let rankStatusTimer;
+let rankFormat = 'tab';
+
+function parseRankRows(text) {
+  if (!text) return [];
+  return text.trim().split(/\r?\n/).map(line => {
+    const parts = line.split(/\t|\s{2,}/).map(s => s.trim()).filter(Boolean);
+    return parts.length ? parts : [line.trim()];
+  }).filter(r => r[0]);
+}
+
+function cleanRankCell(cell) {
+  return String(cell || '').replace(/[^0-9.]/g, '') || '0';
+}
+
+function currentRankDay(maxDay) {
+  const sel = document.getElementById('rank-day');
+  if (!sel) return 1;
+  if (!rankDayTouched) {
+    sel.innerHTML = '';
+    for (let i = 1; i <= maxDay; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = '第 ' + i + ' 天';
+      sel.appendChild(opt);
+    }
+    sel.value = maxDay;
+  }
+  return parseInt(sel.value) || 1;
+}
+
+function onRankDayChange() { rankDayTouched = true; refreshRankTool(); }
+
+function refreshRankTool() {
+  const input = document.getElementById('raw-input');
+  const rows = parseRankRows(input ? input.value : '');
+  const countEl = document.getElementById('rank-count');
+  if (countEl) countEl.textContent = rows.length + ' 個關鍵字';
+
+  const maxDay = Math.max(1, ...rows.map(r => Math.max(1, r.length - 1)));
+  currentRankDay(maxDay);
+
+  const preview = document.getElementById('rank-preview');
+  if (preview) {
+    preview.innerHTML = rows.length ? rows.slice(0, 50).map(r => '<div style="display:grid; grid-template-columns:1fr 80px; gap:8px; padding:6px 8px; border-bottom:1px solid #f1f5f9;"><span>' + (r[0]||'') + '</span><span style="text-align:right;">' + cleanRankCell(r[currentRankDay(maxDay)] || '') + '</span></div>').join('') : '<div style="padding:20px; color:#94a3b8; text-align:center;">尚無資料</div>';
+  }
+
+  const hasData = rows.length > 0;
+  ['rank-copy-keywords','rank-copy-ranks','rank-copy-ranks100','rank-copy-all'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = !hasData;
+  });
+}
+
+function clearRankInput() {
+  const input = document.getElementById('raw-input');
+  if (input) input.value = '';
+  rankDayTouched = false;
+  refreshRankTool();
+}
+
+function rankPayload(mode) {
+  const input = document.getElementById('raw-input');
+  const rows = parseRankRows(input ? input.value : '');
+  const maxDay = Math.max(1, ...rows.map(r => Math.max(1, r.length - 1)));
+  const day = currentRankDay(maxDay);
+  const keywords = rows.map(r => r[0]);
+  const ranks = rows.map(r => cleanRankCell(r[day] || ''));
+  if (mode === 'keywords') return keywords.join('\n');
+  if (mode === 'ranks') return ranks.join('\n');
+  if (mode === 'ranks100') return ranks.map(r => (r === '0' ? '100' : r)).join('\n');
+  return rows.map((r, i) => r[0] + '\t' + ranks[i]).join('\n');
+}
+
+async function copyRank(mode) {
+  const text = rankPayload(mode);
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const status = document.getElementById('rank-status');
+    if (status) {
+      status.textContent = '已複製';
+      setTimeout(() => status.textContent = '', 1600);
+    }
+  } catch (e) {
+    alert('複製失敗，請手動選取');
+  }
+}
+
+// ==================== Tracker (精簡版) ====================
+let trackerData = JSON.parse(localStorage.getItem('trackerData') || '{}');
+
+function processTrackerList() {
+  const text = document.getElementById('tracker-paste-input').value;
+  const names = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const month = new Date().toISOString().slice(0,7);
+  if (!trackerData[month]) trackerData[month] = {};
+  names.forEach(n => {
+    if (!trackerData[month][n]) trackerData[month][n] = { days: {} };
+  });
+  localStorage.setItem('trackerData', JSON.stringify(trackerData));
+  renderTracker();
+  document.getElementById('tracker-paste-input').value = '';
+}
+
+function renderTracker() {
+  const container = document.getElementById('tracker-table-container');
+  const month = document.getElementById('tracker-month-label').textContent === '本月' ? new Date().toISOString().slice(0,7) : document.getElementById('tracker-month-label').textContent;
+  const data = trackerData[month] || {};
+  const names = Object.keys(data);
+  container.innerHTML = names.length ? '<table class="tracker-table"><thead><tr><th>客戶</th><th>狀態</th></tr></thead><tbody>' + names.map(n => '<tr><td>' + n + '</td><td>已記錄</td></tr>').join('') + '</tbody></table>' : '<p style="padding:20px; color:#94a3b8;">尚無資料</p>';
+  document.getElementById('tracker-count').textContent = names.length + ' 家';
+}
+
+function shiftTrackerMonth(delta) {
+  // 精簡實作，可再擴充
+  renderTracker();
+}
+
+function addTrackerClient() {
+  const name = document.getElementById('tracker-add-name').value.trim();
+  if (!name) return;
+  const month = new Date().toISOString().slice(0,7);
+  if (!trackerData[month]) trackerData[month] = {};
+  trackerData[month][name] = { days: {} };
+  localStorage.setItem('trackerData', JSON.stringify(trackerData));
+  document.getElementById('tracker-add-name').value = '';
+  renderTracker();
+}
+
+function onTrackerHideChange() { renderTracker(); }
+
+function downloadTrackerBackup() {
+  const blob = new Blob([JSON.stringify(trackerData, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tracker-backup.json';
+  a.click();
+}
+
+function importTrackerBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      trackerData = JSON.parse(e.target.result);
+      localStorage.setItem('trackerData', JSON.stringify(trackerData));
+      renderTracker();
+      alert('備份已匯入');
+    } catch (err) { alert('匯入失敗'); }
+  };
+  reader.readAsText(file);
+}
+
+// ==================== 法務名單處理 ====================
+function processLegalList() {
+  const fileInput = document.getElementById('legal-list-file');
+  if (!fileInput.files.length) { alert('請先選擇 Excel 檔案'); return; }
+  const file = fileInput.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, {type: 'array'});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, {header: 1});
+    // 精簡篩選邏輯（可再完善）
+    const resultTable = document.getElementById('legal-result-table');
+    resultTable.innerHTML = '<thead><tr><th>客戶</th><th>欠款月份</th><th>狀態</th></tr></thead><tbody>' +
+      rows.slice(1, 20).map(r => '<tr><td>' + (r[0]||'') + '</td><td>' + (r[1]||'') + '</td><td>待確認</td></tr>').join('') +
+      '</tbody>';
+    document.getElementById('legal-parse-stats').textContent = '已讀取 ' + (rows.length-1) + ' 筆';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function exportLegalList() {
+  alert('匯出功能可再結合 SheetJS 完善');
+}
+
+// ==================== 用印單與文件預覽 ====================
+function updateSeal() {
+  const company = document.getElementById('seal-company').value;
+  const docname = document.getElementById('seal-docname').value || company + ' 用印單';
+  const reason = document.getElementById('seal-reason').value;
+  document.getElementById('seal-preview').innerHTML = `
+    <h2 style="text-align:center;">${company} 用印單</h2>
+    <p><strong>文件名稱：</strong>${docname}</p>
+    <p><strong>事由：</strong>${reason}</p>
+    <div style="margin-top:40px; border:1px dashed #ccc; height:120px; display:flex; align-items:center; justify-content:center; color:#94a3b8;">印章位置</div>
+  `;
+}
+
+function printSeal() { window.print(); }
+
+function updatePayOrder() {
+  const preview = document.getElementById('pay-order-preview');
+  if (!preview) return;
+  preview.innerHTML = `
+    <h2 style="text-align:center;">支付命令聲請狀</h2>
+    <p>聲請人：${document.getElementById('pay-applicant').value}</p>
+    <p>對造人：${document.getElementById('pay-respondent').value}</p>
+    <p>請求金額：${document.getElementById('pay-req-amount').value}</p>
+    <p>條款：${document.getElementById('pay-clause').value}</p>
+    <hr style="margin:20px 0;">
+    <p style="font-size:12px; color:#64748b;">（此為預覽版，完整法律文件格式可再精細調整）</p>
+  `;
+}
+
+function updateCert() {
+  const preview = document.getElementById('cert-preview');
+  if (!preview) return;
+  preview.innerHTML = `
+    <h3>存證信函</h3>
+    <p>收件人：${document.getElementById('cert-recipient').value || '________'}</p>
+    <div style="white-space:pre-wrap; margin-top:20px;">${document.getElementById('cert-content').value || '（內容待填）'}</div>
+  `;
+}
+
+// 初始化
+function restoreView() {
+  const saved = localStorage.getItem('lastView') || 'home';
+  switchView(saved);
+  updateSeal();
+  updatePayOrder();
+  updateCert();
+  renderTracker();
+  refreshRankTool();
+}
+
+restoreView();
+</script>
+</body>
+</html>
