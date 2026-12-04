@@ -1209,7 +1209,7 @@
     
   </main>
 
-  <script src="/word-export.js"></script>
+  <script src="word-export.js"></script>
   <script>
     function showLockedMsg(featureName) {
       alert(`【${featureName}】已先鎖定保護，等後續有需要時隨時可解鎖打開！`);
@@ -1754,7 +1754,7 @@
     
     const SUPABASE_URL = 'https://llhwjxyukzsnibgfoiep.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsaHdqeHl1a3pzbmliZ2ZvaWVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDcxNzIsImV4cCI6MjExMTkyMzE3Mn0.FOGDYzkSGMhuUsX-iaFqcDf33KVqdIuwbWJScV3h5QM';
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let trackerData = {};
     let trackerMonth = null;
@@ -1774,7 +1774,7 @@
     async function initTracker() {
       try {
         try {
-          const { data, error } = await supabase.from('tracker_data').select('client_name, data');
+          const { data, error } = await db.from('tracker_data').select('client_name, data');
           if (!error && data) {
             trackerData = {};
             data.forEach(row => { trackerData[row.client_name] = row.data || {}; });
@@ -1826,7 +1826,7 @@
     async function saveTrackerData() {
       try {
         for (const [clientName, data] of Object.entries(trackerData)) {
-          await supabase.from('tracker_data').upsert(
+          await db.from('tracker_data').upsert(
             { client_name: clientName, data: data },
             { onConflict: 'client_name' }
           );
