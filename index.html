@@ -3,6 +3,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>行政作業 · 客服快捷入口</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style id="legal-admin-css">
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     body { background-color: #f3f6fb; color: #333; display: flex; min-height: 100vh; }
@@ -1750,6 +1751,11 @@
       alert('已複製到剪貼簿！可直接貼上 Excel。');
     }
 
+    
+    const SUPABASE_URL = 'https://llhwjxyukzsnibgfoiep.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsaHdqeHl1a3pzbmliZ2ZvaWVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDcxNzIsImV4cCI6MjExMTkyMzE3Mn0.FOGDYzkSGMhuUsX-iaFqcDf33KVqdIuwbWJScV3h5QM';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     let trackerData = {};
     let trackerMonth = null;
 
@@ -1765,10 +1771,21 @@
       return y + '-' + m + '-' + day;
     }
 
-    function initTracker() {
+    async function initTracker() {
       try {
-        const stored = localStorage.getItem('keywordTrackerData');
-        if (stored) trackerData = JSON.parse(stored);
+        try {
+          const { data, error } = await supabase.from('tracker_data').select('client_name, data');
+          if (!error && data) {
+            trackerData = {};
+            data.forEach(row => { trackerData[row.client_name] = row.data || {}; });
+          } else {
+            const stored = localStorage.getItem('keywordTrackerData');
+            if (stored) trackerData = JSON.parse(stored);
+          }
+        } catch (e) {
+          const stored = localStorage.getItem('keywordTrackerData');
+          if (stored) trackerData = JSON.parse(stored);
+        }
       } catch (e) {}
 
       const cleanedData = {};
@@ -1806,7 +1823,19 @@
       });
     }
 
-    function saveTrackerData() { localStorage.setItem('keywordTrackerData', JSON.stringify(trackerData)); }
+    async function saveTrackerData() {
+      try {
+        for (const [clientName, data] of Object.entries(trackerData)) {
+          await supabase.from('tracker_data').upsert(
+            { client_name: clientName, data: data },
+            { onConflict: 'client_name' }
+          );
+        }
+      } catch (e) {
+        console.error('Save failed', e);
+        localStorage.setItem('keywordTrackerData', JSON.stringify(trackerData));
+      }
+    }
 
     function updateTrackerCell(clientName, dateStr, val) {
       if (!trackerData[clientName]) trackerData[clientName] = {};
