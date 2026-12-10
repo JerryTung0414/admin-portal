@@ -23326,7 +23326,7 @@ EXTERNAL: "External" };
 		for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
 		return true;
 	};
-	(function() {
+	const patchDocument = (function() {
 		var _ref = _asyncToGenerator(function* ({ outputType, data, patches, keepOriginalStyles, placeholderDelimiters = {
 			start: "{{",
 			end: "}}"
@@ -24631,6 +24631,26 @@ EXTERNAL: "External" };
 	function sealBuffer(data) {
 		return docBytes(buildSeal(data));
 	}
+	/* 民事聲請撤回狀：套用法院公版 withdraw-template.docx，把 {{欄位}} 換成表單內容 */
+	async function withdrawBlob(fields, templateUrl) {
+		const response = await fetch(templateUrl || "withdraw-template.docx", { cache: "no-cache" });
+		if (!response.ok) throw new Error("找不到撤回狀範本 withdraw-template.docx");
+		const template = new Uint8Array(await response.arrayBuffer());
+		const patches = {};
+		for (const [key, value] of Object.entries(fields)) patches[key] = {
+			type: PatchType.PARAGRAPH,
+			children: [new TextRun(String(value ?? ""))]
+		};
+		return patchDocument({
+			outputType: "blob",
+			data: template,
+			patches,
+			keepOriginalStyles: true
+		});
+	}
+	async function downloadWithdraw(data, filename) {
+		saveBlob(await withdrawBlob(data.fields, data.templateUrl), filename.endsWith(".docx") ? filename : `${filename}.docx`);
+	}
 	//#endregion
 	exports.buildCert = buildCert;
 	exports.buildPay = buildPay;
@@ -24639,6 +24659,8 @@ EXTERNAL: "External" };
 	exports.downloadCert = downloadCert;
 	exports.downloadPay = downloadPay;
 	exports.downloadSeal = downloadSeal;
+	exports.downloadWithdraw = downloadWithdraw;
+	exports.withdrawBlob = withdrawBlob;
 	exports.payBuffer = payBuffer;
 	exports.sealBuffer = sealBuffer;
 	return exports;

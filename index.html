@@ -321,6 +321,42 @@
     #pay-page-2 .pay-pre { line-height: 26.04pt; }
     #pay-page-2 .pay-pre.pay-pre-foot { line-height: 36pt; margin-top: 10pt; }
 
+    /* =============== 民事聲請撤回狀（法院公版 1-047） =============== */
+    .wd-page {
+      position: relative;
+      background: #fff;
+      margin: 0 auto 20px auto;
+      width: 210mm;
+      height: 297mm;
+      box-sizing: border-box;
+      padding: 110.55pt 70.9pt 0 70.9pt;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      font-family: "DFKai-SB", "標楷體", "BiauKai", "TW-Kai", serif;
+      color: #000;
+      overflow: hidden;
+      page-break-after: always;
+    }
+    .wd-table { width: 453.5pt; border-collapse: collapse; table-layout: fixed; }
+    .wd-table td { border: .75pt solid #000; padding: 0 1.4pt; vertical-align: middle; overflow: hidden; line-height: 1.15; }
+    .wd-title { text-align: center; font-size: 22pt; letter-spacing: 1pt; }
+    .wd-lbl, .wd-16 { font-size: 16pt; }
+    .wd-14 { font-size: 14pt; }
+    .wd-12 { font-size: 12pt; }
+    .wd-center { text-align: center; }
+    .wd-dist { text-align: justify; text-align-last: justify; }
+    .wd-justify { text-align: justify; }
+    .wd-note { line-height: 1.3; text-align: justify; }
+    .wd-parties { position: relative; vertical-align: top !important; }
+    .wd-parties > div { position: absolute; left: 1.4pt; right: 1.4pt; line-height: 14pt; white-space: nowrap; }
+    .wd-parties > div.wd-name { white-space: normal; }
+    .wd-line { height: 22.7pt; font-size: 14pt; padding-left: 2.55pt !important; white-space: nowrap; }
+    .wd-sign { vertical-align: top !important; padding-top: 10pt !important; }
+    .wd-date { display: flex; justify-content: space-between; line-height: 36pt; }
+    .wd-signer { text-align: right; line-height: 32pt; white-space: pre; }
+    .wd-running-title { position: absolute; top: 88pt; left: 70.9pt; font-size: 10pt; }
+    .wd-form-no { position: absolute; bottom: 52pt; font-family: "Times New Roman", serif; font-size: 10pt; }
+    #wd-status[data-error="true"] { color: #b91c1c; font-weight: bold; }
+
     /* 列印相關 */
     .nav-toggle, .nav-backdrop { display: none; }
 
@@ -535,6 +571,11 @@
       .pay-order-a4:last-of-type { break-after: auto; }
       #view-tool-seal[style*="display: block"],
       #view-pay-order-editor[style*="display: block"] { display: block !important; }
+      #view-withdraw-editor { display: none !important; }
+      body.printing-withdraw #view-withdraw-editor { display: block !important; }
+      body.printing-withdraw #view-cert-editor { display: none !important; }
+      .wd-page { zoom: 1 !important; box-shadow: none !important; margin: 0 !important; break-after: page; break-inside: avoid; }
+      .wd-page:last-of-type { break-after: auto; }
     }
   
     /* 排名過濾：沿用既有作業區，不另做獨立工具站 */
@@ -931,6 +972,14 @@
         </div>
         <div class="card">
           <div>
+            <div class="card-icon">↩️</div>
+            <div class="card-title">撤回狀</div>
+            <div class="card-desc">套用法院「民事聲請撤回狀」公版，選我司自動帶入統編與負責人。填完後可直接下載 PDF，或下載可編輯的 Word。</div>
+          </div>
+          <button class="card-btn" onclick="switchView('withdraw-editor')">進入製作</button>
+        </div>
+        <div class="card">
+          <div>
             <div class="card-icon">📂</div>
             <div class="card-title">存證名單整理</div>
             <div class="card-desc">匯入催款 Excel 報表，自動從【款項】解析月份，精確篩選欠款滿 3 個月客戶並可一鍵帶入存證信函。</div>
@@ -1111,6 +1160,223 @@
       </div>
     </div>
 
+    <!-- ==================== 模組：民事聲請撤回狀 ==================== -->
+    <div id="view-withdraw-editor" style="display: none;">
+      <div class="back-btn" onclick="switchView('tool-legal')">← 返回法務目錄</div>
+      <div class="split-container">
+        <div class="editor-pane no-print">
+          <div class="section-title">撤回狀 內容填寫</div>
+          <div class="field-group" style="background: #eff6ff; padding: 10px; border-radius: 8px; border: 1px solid #bfdbfe;">
+            <label style="color: #1d4ed8; font-weight: bold;">🏢 聲請人（我司）</label>
+            <select id="wd-company" onchange="applyWithdrawCompany()">
+              <option value="so博">搜博科技股份有限公司</option>
+              <option value="so创">搜創網路行銷有限公司</option>
+              <option value="so秀" selected>搜秀網路行銷有限公司</option>
+              <option value="so高">搜秀網路行銷有限公司高雄分公司</option>
+              <option value="创思">創思影像有限公司</option>
+              <option value="马雅">馬雅科技有限公司</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>聲請人名稱</label>
+            <input type="text" id="wd-app-name" oninput="updateWithdraw()">
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <div class="field-group" style="flex: 1;">
+              <label>負責人</label>
+              <input type="text" id="wd-app-boss" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>統一編號</label>
+              <input type="text" id="wd-app-id" oninput="updateWithdraw()">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>住址</label>
+            <input type="text" id="wd-app-addr" value="新北市中和區中正路866號17樓" oninput="updateWithdraw()">
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <div class="field-group" style="flex: 1;">
+              <label>電話</label>
+              <input type="text" id="wd-app-phone" value="02-2208-2928" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>送達代收人</label>
+              <input type="text" id="wd-agent" value="童伯祥" oninput="updateWithdraw()">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>送達處所</label>
+            <input type="text" id="wd-agent-addr" value="新北市中和區中正路866號17樓" oninput="updateWithdraw()">
+          </div>
+
+          <div style="display: flex; gap: 6px; margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
+            <div class="field-group" style="flex: 1;">
+              <label>案號 年度</label>
+              <input type="text" id="wd-case-year" value="115" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>字別</label>
+              <input type="text" id="wd-case-word" value="司促" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1.3;">
+              <label>第 幾 號</label>
+              <input type="text" id="wd-case-num" value="31034" oninput="updateWithdraw()">
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <div class="field-group" style="flex: 1;">
+              <label>承辦股別</label>
+              <input type="text" id="wd-stock" value="八" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 2;">
+              <label>訴訟標的金額 (如: 93,948)</label>
+              <input type="text" id="wd-amount" value="93,948" oninput="updateWithdraw()">
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
+            <label>相對人（客戶名稱）</label>
+            <input type="text" id="wd-rsp-name" value="順風租賃有限公司" oninput="updateWithdraw()">
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <div class="field-group" style="flex: 1;">
+              <label>負責人</label>
+              <input type="text" id="wd-rsp-boss" value="陳柏亘" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>統編 / 身分證字號</label>
+              <input type="text" id="wd-rsp-id" value="60371103" oninput="updateWithdraw()">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>設 (營業地址，可留空)</label>
+            <input type="text" id="wd-rsp-addr1" value="臺中市中區綠川里建國路218號及218號2樓之1" oninput="updateWithdraw()">
+          </div>
+          <div class="field-group">
+            <label>住 (居住地址，可留空)</label>
+            <input type="text" id="wd-rsp-addr2" value="台中市中區建國路210號" oninput="updateWithdraw()">
+          </div>
+
+          <div class="field-group" style="margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
+            <label>事件名稱</label>
+            <input type="text" id="wd-event" value="支付命令事件" oninput="updateWithdraw()">
+          </div>
+          <div class="field-group">
+            <label>撤回原因（茲因……）</label>
+            <input type="text" id="wd-reason" value="雙方已協調合意" oninput="updateWithdraw()">
+          </div>
+          <div class="field-group">
+            <label>地方法院</label>
+            <input type="text" id="wd-court" value="臺灣臺中地方法院" oninput="updateWithdraw()">
+          </div>
+          <div class="field-group">
+            <label>證物名稱及件數（可留空）</label>
+            <input type="text" id="wd-evidence" value="" oninput="updateWithdraw()">
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <div class="field-group" style="flex: 1;">
+              <label>年 (民國)</label>
+              <input type="text" id="wd-year" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>月</label>
+              <input type="text" id="wd-month" oninput="updateWithdraw()">
+            </div>
+            <div class="field-group" style="flex: 1;">
+              <label>日</label>
+              <input type="text" id="wd-day" oninput="updateWithdraw()">
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-pane" style="align-items: center;">
+          <div class="preview-toolbar no-print">
+            <span style="font-weight: 700; font-size: 15px;">↩️ 民事聲請撤回狀 公版兩頁預覽</span>
+            <div class="preview-actions">
+              <button type="button" class="action-btn-export action-btn-pdf" onclick="printWithdraw()">下載 PDF</button>
+              <button type="button" class="action-btn-export action-btn-word" onclick="downloadWordDoc()">下載 Word</button>
+            </div>
+          </div>
+          <p id="wd-status" class="no-print" role="status" style="font-size: 13px; margin-bottom: 8px;"></p>
+          <section class="wd-page" id="wd-page-1">
+            <table class="wd-table">
+              <colgroup><col style="width:85pt"><col style="width:85.1pt"><col style="width:170.0pt"><col style="width:70.9pt"><col style="width:42.5pt"></colgroup>
+              <tr style="height:34pt"><td colspan="5" class="wd-title">民事聲請撤回狀</td></tr>
+              <tr style="height:34pt">
+                <td class="wd-lbl wd-dist">案號</td>
+                <td colspan="2" class="wd-center wd-16" id="wd-out-case"></td>
+                <td class="wd-lbl wd-dist">承辦股別</td>
+                <td class="wd-center wd-16" id="wd-out-stock"></td>
+              </tr>
+              <tr style="height:34pt">
+                <td class="wd-lbl"><div class="wd-dist">訴訟標的</div><div class="wd-dist">金額或價額</div></td>
+                <td colspan="4" class="wd-14" id="wd-out-amount"></td>
+              </tr>
+              <tr style="height:75.2pt">
+                <td class="wd-lbl wd-dist">稱謂</td>
+                <td class="wd-lbl wd-dist">姓名或名稱</td>
+                <td colspan="3" class="wd-14 wd-note">依序填寫：國民身分證統一編號或營利事業統一編號、性別、出生年月日、職業、住居所、就業處所、公務所、事務所或營業所、郵遞區號、電話、傳真、電子郵件位址、指定送達代收人及其送達處所。</td>
+              </tr>
+              <tr style="height:472pt">
+                <td class="wd-parties">
+                  <div class="wd-dist wd-14" style="top:4pt">聲請人</div>
+                  <div class="wd-dist wd-14" style="top:87pt">負責人</div>
+                  <div class="wd-dist wd-14" style="top:240pt">相對人</div>
+                  <div class="wd-dist wd-14" style="top:321pt">負責人</div>
+                </td>
+                <td class="wd-parties">
+                  <div class="wd-dist wd-14 wd-name" style="top:4pt" id="wd-out-app-name"></div>
+                  <div class="wd-dist wd-14" style="top:87pt" id="wd-out-app-boss"></div>
+                  <div class="wd-14 wd-name wd-justify" style="top:240pt" id="wd-out-rsp-name"></div>
+                  <div class="wd-dist wd-14" style="top:321pt" id="wd-out-rsp-boss"></div>
+                </td>
+                <td colspan="3" class="wd-parties wd-12">
+                  <div style="top:4pt">國民身分證統一編號（或營利事業統一編號）：</div>
+                  <div style="top:16pt" id="wd-out-app-id"></div>
+                  <div style="top:28pt">性別：男／女　　生日：　　　　　職業：</div>
+                  <div style="top:58pt" id="wd-out-app-addr"></div>
+                  <div style="top:87pt" id="wd-out-app-phone"></div>
+                  <div style="top:112pt">傳真：</div>
+                  <div style="top:137pt">電子郵件位址：</div>
+                  <div style="top:162pt" id="wd-out-agent"></div>
+                  <div style="top:187pt" id="wd-out-agent-addr"></div>
+                  <div style="top:240pt">國民身分證統一編號（或營利事業統一編號）：</div>
+                  <div style="top:252pt" id="wd-out-rsp-id"></div>
+                  <div style="top:264pt">性別：男／女　　生日：　職業：</div>
+                  <div style="top:287pt" id="wd-out-rsp-addr1"></div>
+                  <div style="top:300pt" id="wd-out-rsp-addr2"></div>
+                  <div style="top:323pt">郵遞區號：　　  　電話：</div>
+                  <div style="top:347pt">傳真：</div>
+                  <div style="top:372pt">電子郵件位址：</div>
+                </td>
+              </tr>
+            </table>
+            <div class="wd-form-no" style="right:72.3pt">1-047-109</div>
+          </section>
+          <section class="wd-page" id="wd-page-2">
+            <div class="wd-running-title">民事聲請撤回狀</div>
+            <table class="wd-table">
+              <colgroup><col style="width:70.9pt"><col style="width:382.6pt"></colgroup>
+              <tbody id="wd-out-rows"></tbody>
+              <tr style="height:72.3pt">
+                <td class="wd-lbl"><div class="wd-dist">證物名稱</div><div class="wd-dist">及件數</div></td>
+                <td class="wd-14" id="wd-out-evidence"></td>
+              </tr>
+              <tr style="height:110.8pt">
+                <td colspan="2" class="wd-sign wd-16">
+                  <div class="wd-date" id="wd-out-date"></div>
+                  <div class="wd-signer">具狀人　　　　 　　　　簽名蓋章</div>
+                  <div class="wd-signer">撰狀人　　　　 　　　　簽名蓋章</div>
+                </td>
+              </tr>
+            </table>
+            <div class="wd-form-no" style="left:72.3pt">1-047-110</div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== 模組：存證信函 ==================== -->
     <div id="view-cert-editor" style="display: none;">
       <div class="back-btn" onclick="switchView('tool-legal')">← 返回法務目錄</div>
@@ -1255,7 +1521,7 @@
     function closeNav() { document.body.classList.remove('nav-open'); }
     function fitMobilePapers() {
       const mobile = window.matchMedia('(max-width: 900px)').matches;
-      document.querySelectorAll('#cert-pages .a4-paper, .pay-order-a4').forEach(paper => {
+      document.querySelectorAll('#cert-pages .a4-paper, .pay-order-a4, .wd-page').forEach(paper => {
         if (!mobile) { paper.style.zoom = ''; return; }
         const host = paper.parentElement;
         if (!host || host.clientWidth < 20) return;
@@ -1281,13 +1547,14 @@
       show('view-cert-editor', viewName === 'cert-editor', 'block');
       show('view-pay-order-editor', viewName === 'pay-order-editor', 'block');
       show('view-legal-list', viewName === 'legal-list', 'block');
+      show('view-withdraw-editor', viewName === 'withdraw-editor', 'block');
 
       const navItems = document.querySelectorAll('.nav-item');
       navItems.forEach(el => el.classList.remove('active'));
       if (viewName === 'home') navItems[0].classList.add('active');
       else if (viewName === 'tool-seo') navItems[1].classList.add('active');
       else if (viewName === 'tool-seal') navItems[2].classList.add('active');
-      else if (viewName === 'tool-legal' || viewName === 'cert-editor' || viewName === 'pay-order-editor' || viewName === 'legal-list') navItems[3].classList.add('active');
+      else if (viewName === 'tool-legal' || viewName === 'cert-editor' || viewName === 'pay-order-editor' || viewName === 'legal-list' || viewName === 'withdraw-editor') navItems[3].classList.add('active');
 
       const titleElem = document.getElementById('view-title');
       const subElem = document.getElementById('view-subtitle');
@@ -1306,6 +1573,9 @@
       } else if (viewName === 'cert-editor') {
         titleElem.textContent = '存證信函製作作業'; subElem.textContent = 'Word 公版格式：每頁 20 格 × 10 行，自動分頁';
         updateCertDoc();
+      } else if (viewName === 'withdraw-editor') {
+        titleElem.textContent = '撤回狀製作作業'; subElem.textContent = '法院「民事聲請撤回狀」公版，填寫後下載 PDF 或 Word';
+        updateWithdraw();
       } else if (viewName === 'legal-list') {
         titleElem.textContent = '存證名單整理'; subElem.textContent = '匯入催款報表，自動從【款項】抓取月份並篩選欠款滿 3 個月客戶';
       }
@@ -1316,7 +1586,7 @@
     function restoreView() {
       let saved = 'home';
       try { saved = localStorage.getItem(CURRENT_VIEW_KEY) || 'home'; } catch (e) {}
-      if (!['home', 'tool-seo', 'tool-seal', 'tool-legal', 'cert-editor', 'pay-order-editor', 'legal-list'].includes(saved)) saved = 'home';
+      if (!['home', 'tool-seo', 'tool-seal', 'tool-legal', 'cert-editor', 'pay-order-editor', 'legal-list', 'withdraw-editor'].includes(saved)) saved = 'home';
       switchView(saved);
     }
     try { restoreView(); } catch (e) {}
@@ -2426,7 +2696,7 @@
       return String(value || "").replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/\D/g, "");
     }
     function shortCompanyName(name) {
-      return String(name || "").trim().replace(/(股份)?有限公司$/, "");
+      return String(name || "").trim().replace(/(股份)?有限公司/g, "");
     }
     function legalFileBase(kind) {
       const val = id => document.getElementById(id).value;
@@ -2436,6 +2706,10 @@
         client = val("cert-receiver-name");
         const comp = COMPANY_PROFILES[val("cert-company-select")] || COMPANY_PROFILES["so博"];
         ours = comp.name;
+      } else if (kind === "withdraw") {
+        y = val("wd-year"); m = val("wd-month"); d = val("wd-day");
+        client = val("wd-rsp-name");
+        ours = val("wd-app-name");
       } else {
         y = val("pay-year"); m = val("pay-month"); d = val("pay-day");
         client = val("pay-respondent");
@@ -2512,13 +2786,159 @@
           }, "用印申請單_" + safeFilePart(docName, "文件") + ".docx");
           return;
         }
-        alert("請先開啟存證信函、支付命令或用印單。");
+        if (viewOpen("view-withdraw-editor")) {
+          updateWithdraw();
+          if (!window.SiteWord.downloadWithdraw) throw new Error("word-export.js 尚未更新");
+          await window.SiteWord.downloadWithdraw({ fields: withdrawFields() }, legalFileBase("withdraw") + ".docx");
+          return;
+        }
+        alert("請先開啟存證信函、支付命令、撤回狀或用印單。");
       } catch (err) {
         console.error(err);
         alert("Word 產生失敗，請再試一次。");
       } finally {
         if (button && button.tagName === "BUTTON") button.disabled = false;
       }
+    }
+
+    /* ================= 民事聲請撤回狀邏輯 ================= */
+    function withdrawApplicants() {
+      return {
+        "so博": { name: "搜博科技股份有限公司", boss: "陳智國", id: "29035099" },
+        "so创": { name: "搜創網路行銷有限公司", boss: "陳智國", id: "91105931" },
+        "so秀": { name: "搜秀網路行銷有限公司", boss: "臺芳蘭", id: "53484399" },
+        "so高": { name: "搜秀網路行銷有限公司高雄分公司", boss: "臺芳蘭", id: "66616581" },
+        "创思": { name: "創思影像有限公司", boss: "陳智國", id: "83116175" },
+        "马雅": { name: "馬雅科技有限公司", boss: "陳智國", id: "" }
+      };
+    }
+    var withdrawReady = false;
+    function applyWithdrawCompany() {
+      const profile = withdrawApplicants()[document.getElementById("wd-company").value];
+      if (profile) {
+        document.getElementById("wd-app-name").value = profile.name;
+        document.getElementById("wd-app-boss").value = profile.boss;
+        document.getElementById("wd-app-id").value = profile.id;
+      }
+      updateWithdraw();
+    }
+    function initWithdraw() {
+      if (withdrawReady) return;
+      withdrawReady = true;
+      const profile = withdrawApplicants()[document.getElementById("wd-company").value];
+      if (profile) {
+        document.getElementById("wd-app-name").value = profile.name;
+        document.getElementById("wd-app-boss").value = profile.boss;
+        document.getElementById("wd-app-id").value = profile.id;
+      }
+      const today = new Date();
+      document.getElementById("wd-year").value = String(today.getFullYear() - 1911);
+      document.getElementById("wd-month").value = String(today.getMonth() + 1);
+      document.getElementById("wd-day").value = String(today.getDate());
+    }
+    /* 依公版每行約 31 個全形字寬斷行（半形數字算半格），標點不放行首 */
+    function wrapWithdrawLines(text, maxWidth) {
+      const lines = [];
+      let line = [], width = 0;
+      const charWidth = ch => (ch.charCodeAt(0) < 0x7F ? 0.5 : 1);
+      const noStart = "，。、；：！？）」』】%";
+      for (const ch of Array.from(text)) {
+        const w = charWidth(ch);
+        if (width + w > maxWidth && line.length) {
+          let carry = [];
+          if (noStart.includes(ch) && line.length > 1) carry = [line.pop()];
+          lines.push(line.join(""));
+          line = carry; width = carry.reduce((sum, c) => sum + charWidth(c), 0);
+        }
+        line.push(ch); width += w;
+      }
+      if (line.length) lines.push(line.join(""));
+      return lines;
+    }
+    function withdrawValues() {
+      const v = id => document.getElementById(id).value.trim();
+      const half = s => String(s || "").replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0));
+      const caseNo = `${half(v("wd-case-year"))}年度${v("wd-case-word")}字第${half(v("wd-case-num"))}號`;
+      const body = `一、聲請人與相對人間${v("wd-event")}，現由貴院${caseNo}受理在案。茲因${v("wd-reason")}，本件已無訴訟之必要，為此爰依民事訴訟法之規定，將本件聲請全部撤回。`;
+      return {
+        caseNo,
+        stock: v("wd-stock"),
+        amount: half(v("wd-amount")),
+        appName: v("wd-app-name"), appBoss: v("wd-app-boss"), appId: v("wd-app-id"),
+        appAddr: v("wd-app-addr"), appPhone: v("wd-app-phone"),
+        agent: v("wd-agent"), agentAddr: v("wd-agent-addr"),
+        rspName: v("wd-rsp-name"), rspBoss: v("wd-rsp-boss"), rspId: v("wd-rsp-id"),
+        rspAddr1: v("wd-rsp-addr1") ? "設 " + v("wd-rsp-addr1") : "",
+        rspAddr2: v("wd-rsp-addr2") ? "住 " + v("wd-rsp-addr2") : "",
+        lines: wrapWithdrawLines(body, 31),
+        court: v("wd-court"),
+        evidence: v("wd-evidence"),
+        y: half(v("wd-year")), m: half(v("wd-month")), d: half(v("wd-day"))
+      };
+    }
+    function withdrawFields() {
+      const w = withdrawValues();
+      const fields = {
+        case: w.caseNo, stock: w.stock, amount: w.amount,
+        app_name: w.appName, app_boss: w.appBoss, app_id: w.appId, app_addr: w.appAddr, app_phone: w.appPhone,
+        agent: w.agent, agent_addr: w.agentAddr,
+        rsp_name: w.rspName, rsp_boss: w.rspBoss, rsp_id: w.rspId, rsp_addr1: w.rspAddr1, rsp_addr2: w.rspAddr2,
+        court: w.court, evidence: w.evidence, y: w.y, m: w.m, d: w.d
+      };
+      for (let i = 0; i < 15; i++) fields["L" + (i + 1)] = w.lines[i] || "";
+      return fields;
+    }
+    function updateWithdraw() {
+      initWithdraw();
+      const w = withdrawValues();
+      const set = (id, text) => { document.getElementById(id).textContent = text; };
+      set("wd-out-case", w.caseNo);
+      set("wd-out-stock", w.stock);
+      set("wd-out-amount", `新台幣${w.amount}元整`);
+      set("wd-out-app-name", w.appName);
+      set("wd-out-app-boss", w.appBoss);
+      set("wd-out-rsp-name", w.rspName);
+      set("wd-out-rsp-boss", w.rspBoss);
+      set("wd-out-app-id", w.appId);
+      set("wd-out-app-addr", `住：${w.appAddr}`);
+      set("wd-out-app-phone", `郵遞區號：　　電話：${w.appPhone}`);
+      set("wd-out-agent", `送達代收人：${w.agent}`);
+      set("wd-out-agent-addr", `送達處所：${w.agentAddr}`);
+      set("wd-out-rsp-id", w.rspId);
+      set("wd-out-rsp-addr1", w.rspAddr1);
+      set("wd-out-rsp-addr2", w.rspAddr2);
+      set("wd-out-evidence", w.evidence);
+
+      const rows = ["為撤回聲事："];
+      for (let i = 0; i < 15; i++) rows.push(w.lines[i] || "");
+      rows.push("　　此　致", "", "", `${w.court}　公鑒`);
+      const tbody = document.getElementById("wd-out-rows");
+      tbody.replaceChildren(...rows.map(text => {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 2; td.className = "wd-line"; td.textContent = text;
+        tr.append(td);
+        return tr;
+      }));
+
+      const date = document.getElementById("wd-out-date");
+      date.replaceChildren(...Array.from(`中華民國　${w.y}年　${w.m} 月 ${w.d}日`).filter(ch => ch !== " ").map(ch => {
+        const span = document.createElement("span"); span.textContent = ch; return span;
+      }));
+
+      const status = document.getElementById("wd-status");
+      const tooLong = w.lines.length > 15;
+      status.dataset.error = String(tooLong);
+      status.textContent = tooLong ? "撤回內文超過公版 15 行，請縮短事件名稱或撤回原因。" : "內文共 " + w.lines.length + " 行；版面依法院公版 1-047 排列。";
+      requestAnimationFrame(fitMobilePapers);
+    }
+    function printWithdraw() {
+      updateWithdraw();
+      document.body.classList.add("printing-withdraw");
+      const done = () => { document.body.classList.remove("printing-withdraw"); window.removeEventListener("afterprint", done); };
+      window.addEventListener("afterprint", done);
+      printWithFileName(legalFileBase("withdraw"));
+      setTimeout(done, 1000);
     }
 
     /* ================= 存證信函邏輯 ================= */
@@ -2618,7 +3038,7 @@
     document.fonts.ready.then(paginateCert);
     window.addEventListener('resize', fitMobilePapers);
     window.addEventListener('beforeprint', () => {
-      document.querySelectorAll('#cert-pages .a4-paper, .pay-order-a4').forEach(paper => { paper.style.zoom = ''; });
+      document.querySelectorAll('#cert-pages .a4-paper, .pay-order-a4, .wd-page').forEach(paper => { paper.style.zoom = ''; });
     });
     window.addEventListener('afterprint', fitMobilePapers);
 
