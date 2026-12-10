@@ -1096,7 +1096,7 @@
           <div class="preview-toolbar no-print">
             <span style="font-weight: 700; font-size: 15px;">📜 支付命令狀 1:1 兩頁預覽</span>
             <div class="preview-actions">
-              <button type="button" class="action-btn-export action-btn-pdf" onclick="window.print()">下載 PDF</button>
+              <button type="button" class="action-btn-export action-btn-pdf" onclick="printPayOrder()">下載 PDF</button>
               <button type="button" class="action-btn-export action-btn-word" onclick="downloadWordDoc()">下載 Word</button>
             </div>
           </div>
@@ -2421,6 +2421,46 @@
     function safeFilePart(value, fallback) {
       return String(value || "").replace(/[\\/:*?"<>|]/g, "").trim() || fallback;
     }
+    /* 法務文件檔名：西元年月日 + 客戶名稱 + (我司)，例如 20260911虹寬國際家具有限公司(搜博科技) */
+    function toHalfDigits(value) {
+      return String(value || "").replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/\D/g, "");
+    }
+    function shortCompanyName(name) {
+      return String(name || "").trim().replace(/(股份)?有限公司$/, "");
+    }
+    function legalFileBase(kind) {
+      const val = id => document.getElementById(id).value;
+      let y, m, d, client, ours;
+      if (kind === "cert") {
+        y = val("cert-year"); m = val("cert-month"); d = val("cert-day");
+        client = val("cert-receiver-name");
+        const comp = COMPANY_PROFILES[val("cert-company-select")] || COMPANY_PROFILES["so博"];
+        ours = comp.name;
+      } else {
+        y = val("pay-year"); m = val("pay-month"); d = val("pay-day");
+        client = val("pay-respondent");
+        ours = val("pay-applicant");
+      }
+      let year = parseInt(toHalfDigits(y), 10) || 0;
+      if (year > 0 && year < 1911) year += 1911;
+      const pad = v => (toHalfDigits(v) || "0").padStart(2, "0").slice(-2);
+      const date = (year ? String(year) : "") + pad(m) + pad(d);
+      return date + safeFilePart(client, "客戶") + "(" + safeFilePart(shortCompanyName(ours), "我司") + ")";
+    }
+    let pageTitleBeforePrint = null;
+    function printWithFileName(base) {
+      if (pageTitleBeforePrint === null) pageTitleBeforePrint = document.title;
+      const original = pageTitleBeforePrint;
+      document.title = base;
+      const restore = () => { document.title = original; window.removeEventListener("afterprint", restore); };
+      window.addEventListener("afterprint", restore);
+      window.print();
+      setTimeout(restore, 1000);
+    }
+    function printPayOrder() {
+      updatePayOrder();
+      printWithFileName(legalFileBase("pay"));
+    }
     function viewOpen(id) {
       const el = document.getElementById(id);
       return !!el && el.style.display !== "none";
@@ -2448,7 +2488,7 @@
             rcvBoss: document.getElementById("disp-rcv-boss").textContent.trim(),
             rcvAddr: document.getElementById("disp-rcv-addr").textContent.trim(),
             pages: pages.length ? pages : [[]]
-          }, "存證信函_" + safeFilePart(rcv, "收件人") + ".docx");
+          }, legalFileBase("cert") + ".docx");
           return;
         }
         if (viewOpen("view-pay-order-editor")) {
@@ -2457,7 +2497,7 @@
           await window.SiteWord.downloadPay({
             page1: document.getElementById("pay-pre-1").textContent,
             page2: document.getElementById("pay-pre-2").textContent
-          }, "支付命令_" + safeFilePart(who, "相對人") + ".docx");
+          }, legalFileBase("pay") + ".docx");
           return;
         }
         if (viewOpen("view-tool-seal")) {
@@ -2573,7 +2613,7 @@
         alert('寄收件人資料超出公版固定欄位。請縮短名稱或地址後再列印。');
         return;
       }
-      window.print();
+      printWithFileName(legalFileBase("cert"));
     }
     document.fonts.ready.then(paginateCert);
     window.addEventListener('resize', fitMobilePapers);
