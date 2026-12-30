@@ -123,6 +123,12 @@
 
     /* 達程表：在原作業區裡作業，不另開版型 */
     #seo-tab-tracker.tracker-pane { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+    .tracker-alert { display: flex; align-items: center; gap: 14px; background: #fef2f2; border: 2px solid #dc2626; border-radius: 12px; padding: 12px 14px; color: #991b1b; font-size: 14px; font-weight: 700; line-height: 1.6; }
+    .tracker-alert[hidden] { display: none; }
+    .tracker-alert span { flex: 1; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
+    .tracker-alert .card-btn { background: #dc2626; white-space: nowrap; }
+    #seo-tab-tracker :disabled, #seo-tab-tracker label:has(:disabled) { cursor: not-allowed !important; }
+    #seo-tab-tracker [data-tracker-edit]:disabled, #seo-tab-tracker label:has([data-tracker-edit]:disabled) { opacity: 0.5; }
     .tracker-load { display: grid; grid-template-columns: minmax(0, 1.4fr) auto; gap: 8px 12px; align-items: end; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
     .tracker-load .section-title { margin-bottom: 4px; }
     .tracker-load .tracker-help { margin: 0; grid-column: 1 / -1; }
@@ -759,18 +765,22 @@
       </div>
 
       <div id="seo-tab-tracker" class="workspace-pane tracker-pane" style="display: none;">
+        <div class="tracker-alert no-print" id="tracker-alert" role="alert" hidden>
+          <span id="tracker-alert-text"></span>
+          <button type="button" class="card-btn" id="tracker-alert-btn" onclick="onTrackerAlertClick()">重新連線</button>
+        </div>
         <div class="tracker-load no-print">
           <div>
             <div class="section-title">今日達標名單</div>
-            <textarea id="tracker-paste-input" rows="3" placeholder="一行一家。可直接從報表貼上，例如：&#10;王小明&#10;大安診所(G)"></textarea>
+            <textarea id="tracker-paste-input" data-tracker-edit rows="3" placeholder="一行一家。可直接從報表貼上，例如：&#10;王小明&#10;大安診所(G)"></textarea>
           </div>
-          <button class="card-btn" style="background:#059669;" onclick="processTrackerList()">載入今日達標</button>
-          <p class="tracker-help">一次顯示一個月。月底還在統計的客戶，月初會帶出最新狀態，舊月份的格子都留著，可用左右箭頭翻回去。資料存在這台瀏覽器，不會自己清掉；換電腦前請下載備份。</p>
+          <button class="card-btn" style="background:#059669;" data-tracker-edit onclick="processTrackerList()">載入今日達標</button>
+          <p class="tracker-help">一次顯示一個月。月底還在統計的客戶，月初會帶出最新狀態，舊月份的格子都留著，可用左右箭頭翻回去。紀錄存在雲端，每次存檔也會在這台瀏覽器自動留一份備份；仍建議定期按「下載備份」。</p>
         </div>
         <div class="tracker-toolbar no-print">
           <input type="search" id="tracker-search" placeholder="搜尋客戶" oninput="renderTracker()">
-          <input type="text" id="tracker-add-name" placeholder="手動新增客戶" onkeydown="if(event.key==='Enter')addTrackerClient()">
-          <button type="button" class="card-btn" style="padding:7px 12px;" onclick="addTrackerClient()">加入</button>
+          <input type="text" id="tracker-add-name" data-tracker-edit placeholder="手動新增客戶" onkeydown="if(event.key==='Enter')addTrackerClient()">
+          <button type="button" class="card-btn" style="padding:7px 12px;" data-tracker-edit onclick="addTrackerClient()">加入</button>
           <div class="tracker-month">
             <button type="button" class="tracker-month-btn" onclick="shiftTrackerMonth(-1)" aria-label="上個月">‹</button>
             <strong id="tracker-month-label">本月</strong>
@@ -783,7 +793,7 @@
           <span class="tracker-backup">
             <button type="button" class="card-btn rank-btn-sec" style="padding:7px 12px;" onclick="downloadTrackerBackup()">下載備份</button>
             <label class="card-btn rank-btn-sec" style="padding:7px 12px; cursor:pointer;">補回備份
-              <input type="file" id="tracker-import" accept="application/json,.json" hidden onchange="importTrackerBackup(this)">
+              <input type="file" id="tracker-import" data-tracker-edit accept="application/json,.json" hidden onchange="importTrackerBackup(this)">
             </label>
           </span>
           <span class="tracker-count" id="tracker-count"></span>
@@ -2089,37 +2099,148 @@
       return y + '-' + m + '-' + day;
     }
 
-    async function initTracker() {
-      try {
-        try {
-          const { data, error } = await db.from('tracker_data').select('client_name, data');
-          if (!error && data) {
-            trackerData = {};
-            data.forEach(row => { trackerData[row.client_name] = row.data || {}; });
-          } else {
-            const stored = localStorage.getItem('keywordTrackerData');
-            if (stored) trackerData = JSON.parse(stored);
-          }
-        } catch (e) {
-          const stored = localStorage.getItem('keywordTrackerData');
-          if (stored) trackerData = JSON.parse(stored);
-        }
-      } catch (e) {}
+    // 達程表的紀錄存在雲端。連不上時鎖定輸入，避免用不完整的資料蓋掉原本的紀錄；
+    // 每次存檔前先在瀏覽器留一份，還沒存進雲端的格子另外記著，連線恢復後補存。
+    const TRACKER_BACKUP_KEY = 'keywordTrackerBackup';
+    const TRACKER_UNSAVED_KEY = 'keywordTrackerUnsaved';
+    let trackerState = 'loading'; // loading / ready / blocked
+    let trackerProblem = '';
+    let trackerNotice = '';
+    let trackerUnsaved = {}; // { 客戶: { 日期: { from: 原本的值, to: 新的值 } } }
+    let trackerLoadId = 0;
+    let trackerSaving = null;
 
-      const cleanedData = {};
-      for (let key in trackerData) {
-        let cleanKey = key.replace(/[(（][GgYy][)）]/gi, '').trim();
-        if (!cleanedData[cleanKey]) cleanedData[cleanKey] = trackerData[key];
-        else Object.assign(cleanedData[cleanKey], trackerData[key]);
+    function readTrackerStore(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || 'null');
+        return value && typeof value === 'object' ? value : null;
+      } catch (e) { return null; }
+    }
+
+    function localTrackerBackup() {
+      const backup = readTrackerStore(TRACKER_BACKUP_KEY);
+      if (backup && backup.clients && Object.keys(backup.clients).length) return backup;
+      const old = readTrackerStore('keywordTrackerData'); // 改用雲端以前的舊資料
+      return old && Object.keys(old).length ? { savedAt: '', clients: old } : null;
+    }
+
+    function storeTrackerLocally() {
+      try {
+        localStorage.setItem(TRACKER_UNSAVED_KEY, JSON.stringify(trackerUnsaved));
+        localStorage.setItem(TRACKER_BACKUP_KEY, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), clients: trackerData }));
+        return true;
+      } catch (e) {
+        console.error('Local backup failed', e);
+        return false;
       }
-      trackerData = cleanedData;
-      migrateTrackerDates();
-      saveTrackerData();
-      trackerMonth = currentMonthParts();
+    }
+
+    function showTrackerState() {
+      const locked = trackerState !== 'ready';
+      document.querySelectorAll('#seo-tab-tracker [data-tracker-edit]').forEach(el => { el.disabled = locked; });
+      const box = document.getElementById('tracker-alert');
+      if (!box) return;
+      const blocked = trackerState === 'blocked';
+      const text = [blocked ? trackerProblem : '', trackerNotice].filter(Boolean).join('\n');
+      box.hidden = !text;
+      document.getElementById('tracker-alert-text').textContent = text;
+      document.getElementById('tracker-alert-btn').textContent = blocked ? '重新連線' : '知道了';
+    }
+
+    function onTrackerAlertClick() {
+      if (trackerState === 'blocked') { initTracker(); return; }
+      trackerNotice = '';
+      showTrackerState();
+    }
+
+    function blockTracker(problem) {
+      trackerState = 'blocked';
+      trackerProblem = problem;
+      setTrackerStatus('');
+      showTrackerState();
+      renderTracker();
+    }
+
+    function trackerLocked() {
+      if (trackerState === 'ready') return false;
+      setTrackerStatus(trackerState === 'loading' ? '紀錄還在讀取，請稍候。' : '目前無法輸入，請先按「重新連線」。');
+      return true;
+    }
+
+    function setTrackerValue(client, date, val) {
+      if (!trackerData[client]) trackerData[client] = {};
+      const rec = trackerData[client];
+      const changes = trackerUnsaved[client] || (trackerUnsaved[client] = {});
+      changes[date] = { from: changes[date] ? changes[date].from : (rec[date] || ''), to: val };
+      rec[date] = val;
+    }
+
+    // 把上次沒存進雲端的格子補回來；雲端已被改成別的內容時，以雲端為準並提醒
+    function applyUnsavedTracker() {
+      const conflicts = [];
+      Object.keys(trackerUnsaved).forEach(client => {
+        const changes = trackerUnsaved[client];
+        if (!Object.keys(changes).length && trackerData[client]) { delete trackerUnsaved[client]; return; }
+        if (!trackerData[client]) trackerData[client] = {};
+        const rec = trackerData[client];
+        Object.keys(changes).forEach(date => {
+          const { from, to } = changes[date];
+          const cloud = rec[date] || '';
+          if (cloud === from && cloud !== to) { rec[date] = to; return; }
+          if (cloud !== to) conflicts.push(`${client} ${date}（這台填「${to || '空白'}」，雲端是「${cloud || '空白'}」）`);
+          delete changes[date];
+          if (!Object.keys(changes).length) delete trackerUnsaved[client];
+        });
+      });
+      if (conflicts.length) {
+        trackerNotice = '有 ' + conflicts.length + ' 格沒有補存，因為雲端已經有不同的內容，請確認：\n' + conflicts.join('\n');
+      }
+    }
+
+    async function initTracker() {
+      const loadId = ++trackerLoadId;
+      trackerState = 'loading';
+      if (!trackerMonth) trackerMonth = currentMonthParts();
       const hideBox = document.getElementById('tracker-hide-started');
       if (hideBox) hideBox.checked = localStorage.getItem('keywordTrackerHideStarted') !== '0';
-      bindTrackerTable();
+      showTrackerState();
       renderTracker();
+
+      if (trackerSaving) await trackerSaving; // 等存檔結束再讀，才不會讀到舊的
+      let rows = null;
+      try {
+        const { data, error } = await db.from('tracker_data').select('client_name, data').abortSignal(AbortSignal.timeout(20000));
+        if (error) throw error;
+        rows = data;
+      } catch (e) { console.error('Load failed', e); }
+      if (loadId !== trackerLoadId) return;
+
+      const backup = localTrackerBackup();
+      if (!rows || (!rows.length && backup)) {
+        if (!Object.keys(trackerData).length && backup) {
+          trackerData = backup.clients;
+          migrateTrackerDates();
+        }
+        const shown = Object.keys(trackerData).length
+          ? '下面是這台電腦留的備份，只能查看，可能不是最新的。' : '這台電腦沒有備份可以顯示，紀錄並不是被刪除。';
+        blockTracker((rows ? '雲端資料庫裡沒有任何紀錄，可能有異常。' : '連不上雲端資料庫，讀不到達程表紀錄。')
+          + '為了避免蓋掉原本的紀錄，已先鎖定輸入。' + shown + '請按「重新連線」；一直連不上時，請到 Supabase 後台確認資料庫是否被暫停。');
+        return;
+      }
+
+      trackerData = {};
+      rows.forEach(row => {
+        const name = row.client_name.replace(/[(（][GgYy][)）]/gi, '').trim();
+        trackerData[name] = Object.assign(trackerData[name] || {}, row.data);
+      });
+      migrateTrackerDates();
+      if (!Object.keys(trackerUnsaved).length) trackerUnsaved = readTrackerStore(TRACKER_UNSAVED_KEY) || {};
+      applyUnsavedTracker();
+      trackerState = 'ready';
+      trackerProblem = '';
+      showTrackerState();
+      renderTracker();
+      saveTrackerData();
     }
 
     function migrateTrackerDates() {
@@ -2141,23 +2262,45 @@
       });
     }
 
-    async function saveTrackerData() {
-      try {
-        for (const [clientName, data] of Object.entries(trackerData)) {
-          await db.from('tracker_data').upsert(
-            { client_name: clientName, data: data },
-            { onConflict: 'client_name' }
-          );
+    function saveTrackerData() {
+      const kept = storeTrackerLocally();
+      if (!trackerSaving) trackerSaving = pushTrackerData(kept).finally(() => { trackerSaving = null; });
+      return trackerSaving;
+    }
+
+    // 只送出有改動的客戶；存檔途中又有新的改動，就接著再送一次
+    async function pushTrackerData(kept) {
+      while (Object.keys(trackerUnsaved).length) {
+        const sent = JSON.parse(JSON.stringify(trackerUnsaved));
+        const rows = Object.keys(sent).map(name => ({ client_name: name, data: trackerData[name] || {} }));
+        try {
+          const { error } = await db.from('tracker_data').upsert(rows, { onConflict: 'client_name' }).abortSignal(AbortSignal.timeout(20000));
+          if (error) throw error;
+        } catch (e) {
+          console.error('Save failed', e);
+          kept = storeTrackerLocally();
+          blockTracker('存檔失敗，剛才的修改還沒有存進雲端，已先鎖定輸入。' + (kept
+            ? '修改已留在這台電腦的瀏覽器，請按「重新連線」，連上後會自動補存。'
+            : '這台電腦也無法自動備份，請先不要關閉網頁，並按「下載備份」。'));
+          return;
         }
-      } catch (e) {
-        console.error('Save failed', e);
-        localStorage.setItem('keywordTrackerData', JSON.stringify(trackerData));
+        Object.keys(sent).forEach(name => {
+          const changes = trackerUnsaved[name];
+          if (!changes) return;
+          Object.keys(sent[name]).forEach(date => {
+            if (!changes[date]) return;
+            if (changes[date].to === sent[name][date].to) delete changes[date];
+            else changes[date].from = sent[name][date].to;
+          });
+          if (!Object.keys(changes).length) delete trackerUnsaved[name];
+        });
+        kept = storeTrackerLocally();
       }
     }
 
     function updateTrackerCell(clientName, dateStr, val) {
-      if (!trackerData[clientName]) trackerData[clientName] = {};
-      trackerData[clientName][dateStr] = val;
+      if (trackerLocked()) { renderTracker(); return; }
+      setTrackerValue(clientName, dateStr, val);
       saveTrackerData();
       renderTracker();
     }
@@ -2366,12 +2509,12 @@
       const shown = latestShownMark(client);
       const latestClass = getSelectColorClass(shown.value);
       const latestText = shown.value ? escTracker(shown.value) : '';
-      let html = `<tr><td class="tracker-name" title="${safe}"><div class="tracker-name-line"><span>${safe}<\/span><button type="button" class="tracker-remove" data-remove="${safe}">移除<\/button><\/div>${note ? `<div class="tracker-name-note">${note}<\/div>` : ''}<\/td>`;
+      let html = `<tr><td class="tracker-name" title="${safe}"><div class="tracker-name-line"><span>${safe}<\/span><button type="button" class="tracker-remove" data-remove="${safe}"${trackerState === 'ready' ? '' : ' disabled'}>移除<\/button><\/div>${note ? `<div class="tracker-name-note">${note}<\/div>` : ''}<\/td>`;
       html += `<td class="tracker-latest ${latestClass}">${latestText}<\/td>`;
       dates.forEach(date => {
         const val = (trackerData[client] && trackerData[client][date]) || '';
         const bgClass = getSelectColorClass(val);
-        html += `<td class="${bgClass}"><select class="tracker-select ${bgClass}" data-client="${safe}" data-date="${escTracker(date)}" aria-label="${safe} ${escTracker(date)}">`;
+        html += `<td class="${bgClass}"><select class="tracker-select ${bgClass}" data-client="${safe}" data-date="${escTracker(date)}"${trackerState === 'ready' ? '' : ' disabled'} aria-label="${safe} ${escTracker(date)}">`;
         TRACKER_OPTIONS.forEach(pair => {
           html += `<option value="${escTracker(pair[0])}"${val === pair[0] ? ' selected' : ''}>${pair[1]}<\/option>`;
         });
@@ -2423,7 +2566,7 @@
       });
       html += '<\/tr><\/thead><tbody>';
       if (!active.length) {
-        html += `<tr><td class="tracker-empty" colspan="${dates.length + 2}">${Object.keys(trackerData).length ? '這個月沒有要顯示的客戶。可換月，或搜尋客戶名稱。' : '尚無客戶。先貼上今日名單，或手動加入。'}<\/td><\/tr>`;
+        html += `<tr><td class="tracker-empty" colspan="${dates.length + 2}">${trackerState === 'loading' ? '紀錄讀取中…' : trackerState === 'blocked' && !Object.keys(trackerData).length ? '目前讀不到紀錄，請按上方的「重新連線」。' : Object.keys(trackerData).length ? '這個月沒有要顯示的客戶。可換月，或搜尋客戶名稱。' : '尚無客戶。先貼上今日名單，或手動加入。'}<\/td><\/tr>`;
       } else {
         active.forEach(client => { html += trackerRowHtml(client, dates); });
       }
@@ -2450,8 +2593,12 @@
     function addTrackerClient() {
       const input = document.getElementById('tracker-add-name');
       const name = (input ? input.value : '').replace(/[(（][GgYy][)）]/gi, '').trim();
+      if (trackerLocked()) return;
       if (!name) { setTrackerStatus('請先輸入客戶名稱。'); return; }
-      if (!trackerData[name]) trackerData[name] = {};
+      if (!trackerData[name]) {
+        trackerData[name] = {};
+        trackerUnsaved[name] = {};
+      }
       if (input) input.value = '';
       saveTrackerData();
       renderTracker();
@@ -2459,9 +2606,10 @@
     }
 
     function removeTrackerClient(name) {
-      if (!name || !trackerData[name]) return;
+      if (!name || !trackerData[name] || trackerLocked()) return;
       if (!confirm('移除「' + name + '」？這家的達程紀錄會刪掉。')) return;
       delete trackerData[name];
+      delete trackerUnsaved[name];
       saveTrackerData();
       renderTracker();
       setTrackerStatus('已移除「' + name + '」。');
@@ -2490,6 +2638,7 @@
     }
 
     function processTrackerList() {
+      if (trackerLocked()) return;
       const text = document.getElementById('tracker-paste-input').value;
       if (!text.trim()) { setTrackerStatus('請先貼上名單。'); return; }
       const lines = text.split('\n').map(l => l.trim()).filter(l => l);
@@ -2501,8 +2650,7 @@
         let name = line.replace(/[(（][GgYy][)）]/gi, '').trim();
         if (!name || seen.has(name)) return;
         seen.add(name);
-        if (!trackerData[name]) trackerData[name] = {};
-        trackerData[name][todayIso] = getNextStatus(name, todayIso);
+        setTrackerValue(name, todayIso, getNextStatus(name, todayIso));
         count += 1;
       });
       saveTrackerData();
@@ -2512,6 +2660,7 @@
     }
 
     function downloadTrackerBackup() {
+      if (!Object.keys(trackerData).length) { setTrackerStatus('目前沒有可以備份的紀錄。'); return; }
       const payload = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), clients: trackerData });
       const blob = new Blob([payload], { type: 'application/json' });
       const a = document.createElement('a');
@@ -2527,9 +2676,10 @@
     function importTrackerBackup(input) {
       const file = input.files && input.files[0];
       input.value = '';
-      if (!file) return;
+      if (!file || trackerLocked()) return;
       const reader = new FileReader();
       reader.onload = function () {
+        if (trackerLocked()) return;
         try {
           const parsed = JSON.parse(String(reader.result || ''));
           const incoming = parsed && parsed.clients && typeof parsed.clients === 'object' ? parsed.clients : parsed;
@@ -2542,7 +2692,10 @@
             const name = String(rawName).replace(/[(（][GgYy][)）]/gi, '').trim();
             const rec = incoming[rawName];
             if (!name || !rec || typeof rec !== 'object') return;
-            if (!trackerData[name]) trackerData[name] = {};
+            if (!trackerData[name]) {
+              trackerData[name] = {};
+              trackerUnsaved[name] = {};
+            }
             Object.keys(rec).forEach(date => {
               let val = rec[date];
               if (!val) return;
@@ -2550,7 +2703,7 @@
               const parsedDate = parseTrackerDate(date);
               const key = parsedDate ? isoFromDate(parsedDate) : String(date);
               if (!trackerData[name][key]) {
-                trackerData[name][key] = val;
+                setTrackerValue(name, key, val);
                 added += 1;
               }
             });
