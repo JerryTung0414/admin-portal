@@ -2167,6 +2167,14 @@
       return true;
     }
 
+    // 隱藏的客戶只在紀錄裡多一個記號，達程紀錄原封不動留在雲端
+    const TRACKER_HIDDEN = '_hidden';
+    let trackerHiddenOpen = false;
+
+    function isTrackerHidden(client) {
+      return !!(trackerData[client] && trackerData[client][TRACKER_HIDDEN]);
+    }
+
     function setTrackerValue(client, date, val) {
       if (!trackerData[client]) trackerData[client] = {};
       const rec = trackerData[client];
@@ -2187,7 +2195,8 @@
           const { from, to } = changes[date];
           const cloud = rec[date] || '';
           if (cloud === from && cloud !== to) { rec[date] = to; return; }
-          if (cloud !== to) conflicts.push(`${client} ${date}（這台填「${to || '空白'}」，雲端是「${cloud || '空白'}」）`);
+          if (cloud !== to && date === TRACKER_HIDDEN) conflicts.push(client + '（隱藏設定）');
+          else if (cloud !== to) conflicts.push(`${client} ${date}（這台填「${to || '空白'}」，雲端是「${cloud || '空白'}」）`);
           delete changes[date];
           if (!Object.keys(changes).length) delete trackerUnsaved[client];
         });
@@ -2487,6 +2496,16 @@
           removeTrackerClient(rm.getAttribute('data-remove'));
           return;
         }
+        const restore = event.target.closest('[data-restore]');
+        if (restore) {
+          restoreTrackerClient(restore.getAttribute('data-restore'));
+          return;
+        }
+        if (event.target.closest('[data-hidden-toggle]')) {
+          trackerHiddenOpen = !trackerHiddenOpen;
+          renderTracker();
+          return;
+        }
         if (event.target.closest('[data-archive-toggle]')) {
           trackerArchiveOpen = !trackerArchiveOpen;
           renderTracker();
@@ -2509,7 +2528,7 @@
       const shown = latestShownMark(client);
       const latestClass = getSelectColorClass(shown.value);
       const latestText = shown.value ? escTracker(shown.value) : '';
-      let html = `<tr><td class="tracker-name" title="${safe}"><div class="tracker-name-line"><span>${safe}<\/span><button type="button" class="tracker-remove" data-remove="${safe}"${trackerState === 'ready' ? '' : ' disabled'}>移除<\/button><\/div>${note ? `<div class="tracker-name-note">${note}<\/div>` : ''}<\/td>`;
+      let html = `<tr><td class="tracker-name" title="${safe}"><div class="tracker-name-line"><span>${safe}<\/span><button type="button" class="tracker-remove" data-remove="${safe}"${trackerState === 'ready' ? '' : ' disabled'}>隱藏<\/button><\/div>${note ? `<div class="tracker-name-note">${note}<\/div>` : ''}<\/td>`;
       html += `<td class="tracker-latest ${latestClass}">${latestText}<\/td>`;
       dates.forEach(date => {
         const val = (trackerData[client] && trackerData[client][date]) || '';
@@ -2540,7 +2559,7 @@
       if (nextBtn) nextBtn.disabled = isCurrentTrackerMonth();
       const query = (document.getElementById('tracker-search')?.value || '').trim().toLowerCase();
       const hideStarted = document.getElementById('tracker-hide-started') ? document.getElementById('tracker-hide-started').checked : true;
-      const clients = Object.keys(trackerData).filter(clientVisibleInMonth).sort(compareTrackerClients);
+      const clients = Object.keys(trackerData).filter(client => !isTrackerHidden(client) && clientVisibleInMonth(client)).sort(compareTrackerClients);
       const active = [];
       const archived = [];
       clients.forEach(client => {
@@ -2549,6 +2568,10 @@
         if (!query && hideStarted && shouldHideStarted(client)) archived.push(client);
         else active.push(client);
       });
+
+      const hidden = Object.keys(trackerData)
+        .filter(client => isTrackerHidden(client) && (!query || client.toLowerCase().indexOf(query) !== -1))
+        .sort((a, b) => a.localeCompare(b, 'zh-Hant'));
 
       const count = document.getElementById('tracker-count');
       if (count) {
@@ -2578,6 +2601,17 @@
         if (trackerArchiveOpen) archived.forEach(client => { html += trackerRowHtml(client, dates); });
         html += '<\/tbody>';
       }
+      if (hidden.length) {
+        html += '<tbody><tr class="tracker-fold-row"><td colspan="' + (dates.length + 2) + '"><button type="button" class="tracker-fold-btn" data-hidden-toggle>'
+          + (trackerHiddenOpen ? '收起' : '展開') + '已隱藏 ' + hidden.length + ' 家 · 紀錄都還在，可以救回<\/button><\/td><\/tr>';
+        if (trackerHiddenOpen) hidden.forEach(client => {
+          const safe = escTracker(client);
+          const mark = latestTrackerMark(client);
+          html += `<tr><td class="tracker-name" title="${safe}"><div class="tracker-name-line"><span>${safe}<\/span><button type="button" class="tracker-remove tracker-restore" data-restore="${safe}"${trackerState === 'ready' ? '' : ' disabled'}>救回<\/button><\/div><\/td>`
+            + `<td class="tracker-latest ${getSelectColorClass(mark.value)}">${escTracker(mark.value)}<\/td><td colspan="${dates.length}"><\/td><\/tr>`;
+        });
+        html += '<\/tbody>';
+      }
       table.innerHTML = html;
       if (wrap) {
         wrap.scrollTop = keepTop;
@@ -2600,6 +2634,7 @@
         trackerUnsaved[name] = {};
       }
       if (input) input.value = '';
+      if (isTrackerHidden(name)) { restoreTrackerClient(name); return; }
       saveTrackerData();
       renderTracker();
       setTrackerStatus('已加入「' + name + '」，可直接在表格選狀態。');
@@ -2607,12 +2642,19 @@
 
     function removeTrackerClient(name) {
       if (!name || !trackerData[name] || trackerLocked()) return;
-      if (!confirm('移除「' + name + '」？這家的達程紀錄會刪掉。')) return;
-      delete trackerData[name];
-      delete trackerUnsaved[name];
+      if (!confirm('隱藏「' + name + '」？之後不會再顯示，達程紀錄會留在雲端，可從表格最下方的「已隱藏」救回。')) return;
+      setTrackerValue(name, TRACKER_HIDDEN, '1');
+      setTrackerStatus('已隱藏「' + name + '」，可從表格最下方的「已隱藏」救回。');
       saveTrackerData();
       renderTracker();
-      setTrackerStatus('已移除「' + name + '」。');
+    }
+
+    function restoreTrackerClient(name) {
+      if (!isTrackerHidden(name) || trackerLocked()) return;
+      setTrackerValue(name, TRACKER_HIDDEN, '');
+      setTrackerStatus('已救回「' + name + '」，紀錄都還在。' + (clientVisibleInMonth(name) ? '' : '這個月沒有紀錄，請切換月份查看。'));
+      saveTrackerData();
+      renderTracker();
     }
 
     function getNextStatus(name, todayIso) {
@@ -2645,18 +2687,21 @@
       const todayIso = isoFromDate(startOfToday());
       trackerMonth = currentMonthParts();
       const seen = new Set();
+      const hiddenNames = [];
       let count = 0;
       lines.forEach(line => {
         let name = line.replace(/[(（][GgYy][)）]/gi, '').trim();
         if (!name || seen.has(name)) return;
         seen.add(name);
         setTrackerValue(name, todayIso, getNextStatus(name, todayIso));
+        if (isTrackerHidden(name)) hiddenNames.push(name);
         count += 1;
       });
       saveTrackerData();
       renderTracker();
       document.getElementById('tracker-paste-input').value = '';
-      setTrackerStatus('已更新今日達標 ' + count + ' 家。先前月份的紀錄都還在。');
+      setTrackerStatus('已更新今日達標 ' + count + ' 家。先前月份的紀錄都還在。'
+        + (hiddenNames.length ? '其中 ' + hiddenNames.length + ' 家已隱藏，有記錄但不顯示：' + hiddenNames.join('、') + '。' : ''));
     }
 
     function downloadTrackerBackup() {
@@ -2692,13 +2737,14 @@
             const name = String(rawName).replace(/[(（][GgYy][)）]/gi, '').trim();
             const rec = incoming[rawName];
             if (!name || !rec || typeof rec !== 'object') return;
-            if (!trackerData[name]) {
+            const existed = !!trackerData[name];
+            if (!existed) {
               trackerData[name] = {};
               trackerUnsaved[name] = {};
             }
             Object.keys(rec).forEach(date => {
               let val = rec[date];
-              if (!val) return;
+              if (!val || (date === TRACKER_HIDDEN && existed)) return;
               if (val === '中未達標') val = '途中未達成';
               const parsedDate = parseTrackerDate(date);
               const key = parsedDate ? isoFromDate(parsedDate) : String(date);
